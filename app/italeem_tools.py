@@ -85,7 +85,7 @@ TOOL_SPECS: list[dict] = [
     },
     {
         "name": "italeem_submissions",
-        "status": "planned",
+        "status": "ready",
         "description": ("Status penghantaran setiap assignment: new/submitted, grading, extension "
                         "due, tarikh hantar, dan fail yang dimuat naik. Kesan 'belum hantar' "
                         "walaupun assignment wujud."),
@@ -101,7 +101,7 @@ TOOL_SPECS: list[dict] = [
     },
     {
         "name": "italeem_deadlines",
-        "status": "planned",
+        "status": "ready",
         "description": ("Semua tarikh akhir (assignment + kuiz) tersusun, dengan baki hari dan "
                         "status hantar. Menggantikan duedate epoch mentah."),
         "parameters": {
@@ -109,6 +109,8 @@ TOOL_SPECS: list[dict] = [
             "properties": {
                 "days": {"type": "integer", "default": 30, "minimum": 1, "maximum": 365},
                 "include_past": {"type": "boolean", "default": False},
+                "include_submitted": {"type": "boolean", "default": False,
+                                      "description": "Sertakan status hantar (lebih perlahan)."},
                 "refresh": _REFRESH,
             },
             "additionalProperties": False,

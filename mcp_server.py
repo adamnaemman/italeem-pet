@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app import italeem_auth as ia  # noqa: E402
+from app import italeem_extras as ix  # noqa: E402
 from app import italeem_client as ic  # noqa: E402
 from app.italeem_tools import ready_specs  # noqa: E402
 
@@ -52,6 +53,17 @@ def call_tool(name: str, args: dict) -> dict:
 
     if name == "italeem_attendance":
         return ic.attendance_all()
+
+    if name == "italeem_submissions":
+        return ix.submissions(course_code=args.get("course_code"),
+                              only_pending=bool(args.get("only_pending")),
+                              refresh=bool(args.get("refresh")))
+
+    if name == "italeem_deadlines":
+        return ix.deadlines(days=int(args.get("days", 30)),
+                            include_past=bool(args.get("include_past")),
+                            include_submitted=bool(args.get("include_submitted")),
+                            refresh=bool(args.get("refresh")))
 
     if name == "italeem_auth":
         state = ia.check(refresh=bool(args.get("refresh")))

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,9 @@ class Cache:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.path, timeout=10)
+        self._lock = threading.Lock()
+        # check_same_thread=False: tool submissions memanggil ws() dari ThreadPoolExecutor
+        self._conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
         self._conn.execute(
             "CREATE TABLE IF NOT EXISTS cache ("
             " key TEXT PRIMARY KEY, payload TEXT NOT NULL,"
@@ -33,9 +36,10 @@ class Cache:
 
     # ---------------------------------------------------------------- API
     def get(self, key: str) -> Any | None:
-        row = self._conn.execute(
-            "SELECT payload, fetched_at, ttl FROM cache WHERE key = ?", (key,)
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload, fetched_at, ttl FROM cache WHERE key = ?", (key,)
+            ).fetchone()
         if not row:
             return None
         payload, fetched_at, ttl = row
@@ -47,13 +51,14 @@ class Cache:
             return None
 
     def set(self, key: str, payload: Any, ttl: int) -> None:
-        self._conn.execute(
+        with self._lock:
+            self._conn.execute(
             "INSERT INTO cache(key, payload, fetched_at, ttl) VALUES (?,?,?,?) "
             "ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,"
             " fetched_at=excluded.fetched_at, ttl=excluded.ttl",
-            (key, json.dumps(payload, ensure_ascii=False), int(time.time()), int(ttl)),
-        )
-        self._conn.commit()
+                (key, json.dumps(payload, ensure_ascii=False), int(time.time()), int(ttl)),
+            )
+            self._conn.commit()
 
     def get_or_set(self, key: str, ttl: int, producer):
         hit = self.get(key)
@@ -64,26 +69,30 @@ class Cache:
         return value
 
     def invalidate(self, prefix: str = "") -> int:
-        cur = self._conn.execute(
-            "DELETE FROM cache WHERE key LIKE ?", (f"{prefix}%",)
-        )
-        self._conn.commit()
-        return cur.rowcount
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM cache WHERE key LIKE ?", (f"{prefix}%",)
+            )
+            self._conn.commit()
+            return cur.rowcount
 
     def purge_expired(self) -> int:
-        cur = self._conn.execute(
-            "DELETE FROM cache WHERE ttl > 0 AND (? - fetched_at) > ttl", (int(time.time()),)
-        )
-        self._conn.commit()
-        return cur.rowcount
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM cache WHERE ttl > 0 AND (? - fetched_at) > ttl",
+                (int(time.time()),),
+            )
+            self._conn.commit()
+            return cur.rowcount
 
     def stats(self) -> dict:
-        total = self._conn.execute("SELECT COUNT(*) FROM cache").fetchone()[0]
-        fresh = self._conn.execute(
-            "SELECT COUNT(*) FROM cache WHERE ttl = 0 OR (? - fetched_at) <= ttl",
-            (int(time.time()),),
-        ).fetchone()[0]
-        oldest = self._conn.execute("SELECT MIN(fetched_at) FROM cache").fetchone()[0]
+        with self._lock:
+            total = self._conn.execute("SELECT COUNT(*) FROM cache").fetchone()[0]
+            fresh = self._conn.execute(
+                "SELECT COUNT(*) FROM cache WHERE ttl = 0 OR (? - fetched_at) <= ttl",
+                (int(time.time()),),
+            ).fetchone()[0]
+            oldest = self._conn.execute("SELECT MIN(fetched_at) FROM cache").fetchone()[0]
         return {"entries": total, "fresh": fresh, "oldest": oldest}
 
     def close(self) -> None:
