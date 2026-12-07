@@ -17,56 +17,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from app import italeem_auth as ia  # noqa: E402
 from app import italeem_client as ic  # noqa: E402
+from app.italeem_tools import ready_specs  # noqa: E402
 
 SERVER_INFO = {"name": "italeem", "version": "0.1.0"}
 PROTOCOL = "2024-11-05"
 
 TOOLS = [
-    {
-        "name": "italeem_status",
-        "description": "Semak token iTa'LeEm, identiti pengguna dan jumlah kursus.",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    },
-    {
-        "name": "italeem_courses",
-        "description": "Senarai kursus semester semasa (kod + nama penuh).",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    },
-    {
-        "name": "italeem_assignments",
-        "description": ("Senarai assignment. Dengan only_missing_due=true, pulangkan hanya "
-                        "assignment yang TIADA due date (kesilapan pensyarah yang perlu dikesan)."),
-        "inputSchema": {
-            "type": "object",
-            "properties": {"only_missing_due": {"type": "boolean", "default": False}},
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "italeem_changes",
-        "description": ("Item baharu (fail/folder/assignment) sejak scan lepas, dibandingkan dengan "
-                        "state lokal. update_state=true untuk jadikan scan ini baseline baharu."),
-        "inputSchema": {
-            "type": "object",
-            "properties": {"update_state": {"type": "boolean", "default": False}},
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "italeem_attendance",
-        "description": ("Status kehadiran setiap kursus: sesi yang DIBUKA sekarang (boleh diisi), "
-                        "sudah ditanda, sudah ditutup, dan akan datang. Perhatian: tanda '?' "
-                        "bukan bermakna terlepas — sesi hanya boleh diisi bila pensyarah membuka. "
-                        "Memerlukan cookie sesi (ITALEEM_COOKIE)."),
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    },
-    {
-        "name": "italeem_report",
-        "description": ("Laporan gabungan: assignment tanpa due date + sesi kehadiran yang "
-                        "DIBUKA sekarang. Ringkasan untuk push Telegram selepas kelas."),
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    },
+    {"name": s["name"], "description": s["description"], "inputSchema": s["parameters"]}
+    for s in ready_specs()
 ]
 
 
@@ -92,6 +52,10 @@ def call_tool(name: str, args: dict) -> dict:
 
     if name == "italeem_attendance":
         return ic.attendance_all()
+
+    if name == "italeem_auth":
+        state = ia.check(refresh=bool(args.get("refresh")))
+        return state.as_dict()
 
     if name == "italeem_report":
         cs = ic.courses()
