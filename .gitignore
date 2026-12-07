@@ -15,3 +15,7 @@ __pycache__/
 .token_tmp
 *.part
 *.log
+
+# fail semakan & venv logo
+assets/_check_*.png
+.venv-logo/

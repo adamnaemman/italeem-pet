@@ -1,5 +1,9 @@
 # PoC: Pemantauan Akademik (iTa'LeEm & i-Ma'luum) + Notifikasi Telegram
 
+<p align="center">
+  <img src="assets/italeem-pet-512.png" alt="Maskot iTa'LeEm Pet" width="180">
+</p>
+
 Proof-of-Concept untuk demonstrasi awal kepada pensyarah: bot memantau peristiwa
 kursus (bahan baharu, pengumuman, tarikh akhir, pembukaan kehadiran), menyusun fail
 secara lokal mengikut kod kursus, dan menghantar notifikasi melalui Telegram.
