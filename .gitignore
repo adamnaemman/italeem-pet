@@ -1,0 +1,17 @@
+# konfigurasi sebenar — jangan commit
+.env
+
+# data lokal (state + bahan yang dimuat turun)
+data/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# kredensial & profil browser
+.chrome-italeem/
+.token_tmp
+*.part
+*.log
