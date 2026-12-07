@@ -154,7 +154,28 @@ python tools/italeem_calendar.py --sync --days 60 [--prune]
 - Reminder: 7 hari, 1 hari, 2 jam
 - Padam seluruh kalendar bila tak perlu; iTa'LeEm tidak disentuh (baca sahaja)
 
-## 8. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
+## 8. Muat turun semua fail ke folder akademik sedia ada
+
+```bash
+python tools/italeem_filemap.py          # petakan 170 fail -> folder D (dry-run, tulis filemap.json)
+python tools/italeem_download.py --dry-run
+python tools/italeem_download.py --run --workers 2
+```
+
+Padanan ikut urutan: nombor **minggu** (`Week 7` -> `07_Week-07`), nombor
+**topik/chapter** (`Ch 10` -> `Ch10_Turing-Machines`), kemudian **kata kunci**
+(`FIREBASE` -> `06_Week-05-Firebase`, `GROUP PROJECT` -> `30_Group-Project`). Seksyen tanpa
+padanan masuk `<kursus>/_italeem/<seksyen>` supaya folder kau sendiri tidak dicampur.
+
+Selamat: tidak menimpa fail berbeza saiz (`skip` bila saiz sama), tiada pemadaman, tulis
+`.part` dahulu kemudian rename, cubaan 3x dengan masa tunggu ikut saiz fail (video kuliah
+besar), dan satu sasaran hanya dimuat turun sekali (fail yang muncul dalam dua seksyen).
+
+Hasil 7 Dis 2026: **140 fail unik, 379 MB, 0 gagal**; 118 PDF disemak dengan pymupdf
+(2,118 muka surat, 0 rosak). 24 modul jenis `url` tiada fail untuk dimuat turun.
+Selepas itu `robocopy /E /XO` ke `G:\My Drive\10_ACADEMIC\IIUM-life\3Y1S\<kursus>`.
+
+## 9. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
 
 1. **Tiada auto-submit kehadiran.** Bot hanya memberitahu "kehadiran dibuka" + pautan.
    Pengesahan dibuat oleh pengguna sendiri. `ATTENDANCE_AUTO_SUBMIT=true` akan
@@ -168,7 +189,7 @@ python tools/italeem_calendar.py --sync --days 60 [--prune]
 5. **Pematuhan.** Sebelum sambungan sebenar, semak terma penggunaan iTa'LeEm/i-Ma'luum
    dan dasar perlindungan data universiti; dapatkan kebenaran bertulis jika perlu.
 
-## 9. Had semasa & langkah seterusnya
+## 10. Had semasa & langkah seterusnya
 
 | Perkara | Status |
 |---|---|
