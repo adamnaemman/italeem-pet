@@ -100,7 +100,35 @@ Ujian meliputi: sanitasi kod kursus, penciptaan folder, ketahanan state, anti-du
 pipeline, teks kehadiran (mesti "pengesahan manual"), penolakan
 `ATTENDANCE_AUTO_SUBMIT=true`, dan penghantaran Telegram menggunakan bot palsu.
 
-## 6. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
+## 6. Digest harian + 11 tool iTa'LeEm
+
+```bash
+python tools/italeem_digest.py --dry-run      # lihat mesej tanpa hantar
+python tools/italeem_digest.py --send --update-state
+```
+
+Digest menghantar satu mesej: kehadiran yang dibuka, assignment belum hantar + tarikh akhir,
+assignment tanpa due date, pengumuman baharu, dan nota kesihatan kredensial. State
+`data/state/digest-state.json` memastikan pengumuman yang sama tidak berulang.
+
+Dijadualkan melalui Windows Task Scheduler (bukan cron Hermes, supaya tiada kos token):
+
+| Task | Masa |
+|---|---|
+| `ItaleemDigest-Pagi` | 07:30 setiap hari |
+| `ItaleemDigest-Petang` | 17:30 setiap hari |
+
+Ubah masa: `Set-ScheduledTask -TaskName ItaleemDigest-Pagi -Trigger (New-ScheduledTaskTrigger -Daily -At 08:00)`
+
+**Tool (11, MCP `mcp__italeem__*` dan plugin `italeem*`):**
+
+`status` · `courses` · `assignments` · `changes` · `attendance` · `report` ·
+`auth` · `submissions` · `deadlines` · `announcements` · `files`
+
+Contoh: `italeem_submissions only_pending=true` → apa yang belum dihantar;
+`italeem_deadlines days=14` → tarikh akhir tersusun; `italeem_announcements since_days=7`.
+
+## 7. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
 
 1. **Tiada auto-submit kehadiran.** Bot hanya memberitahu "kehadiran dibuka" + pautan.
    Pengesahan dibuat oleh pengguna sendiri. `ATTENDANCE_AUTO_SUBMIT=true` akan
@@ -114,7 +142,7 @@ pipeline, teks kehadiran (mesti "pengesahan manual"), penolakan
 5. **Pematuhan.** Sebelum sambungan sebenar, semak terma penggunaan iTa'LeEm/i-Ma'luum
    dan dasar perlindungan data universiti; dapatkan kebenaran bertulis jika perlu.
 
-## 7. Had semasa & langkah seterusnya
+## 8. Had semasa & langkah seterusnya
 
 | Perkara | Status |
 |---|---|
