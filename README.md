@@ -128,7 +128,33 @@ Ubah masa: `Set-ScheduledTask -TaskName ItaleemDigest-Pagi -Trigger (New-Schedul
 Contoh: `italeem_submissions only_pending=true` → apa yang belum dihantar;
 `italeem_deadlines days=14` → tarikh akhir tersusun; `italeem_announcements since_days=7`.
 
-## 7. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
+## 7. Due peribadi + Google Calendar (M5)
+
+**Override peribadi** — sasarkan tarikh sendiri tanpa mengubah iTa'LeEm:
+
+```bash
+python tools/override.py set --course "BICS 4343_02 SEM1" \
+  --name "Lab 4: Autoencoder and Simple GAN on Handwritten Digits is due" \
+  --my-due 2026-12-10T22:00:00+08:00 --note "siap awal"
+python tools/override.py list
+```
+
+`italeem_deadlines` kemudian pulang `course_due` (Moodle), `my_due` (kau), dan `date`
+(effective = override jika ada).
+
+**Google Calendar** — kalendar berasingan bernama **iTa'LeEm** (bukan kalendar utama):
+
+```bash
+python tools/italeem_calendar.py --dry-run
+python tools/italeem_calendar.py --sync --days 60 [--prune]
+```
+
+- Event dikenali melalui `extendedProperties.private.italeem_id` → tarikh berubah
+  dikemas kini, bukan diduplikasi (sync kedua: `created 0, updated 6`)
+- Reminder: 7 hari, 1 hari, 2 jam
+- Padam seluruh kalendar bila tak perlu; iTa'LeEm tidak disentuh (baca sahaja)
+
+## 8. Nota keselamatan & etika (bahan perbincangan dengan pensyarah)
 
 1. **Tiada auto-submit kehadiran.** Bot hanya memberitahu "kehadiran dibuka" + pautan.
    Pengesahan dibuat oleh pengguna sendiri. `ATTENDANCE_AUTO_SUBMIT=true` akan
@@ -142,7 +168,7 @@ Contoh: `italeem_submissions only_pending=true` → apa yang belum dihantar;
 5. **Pematuhan.** Sebelum sambungan sebenar, semak terma penggunaan iTa'LeEm/i-Ma'luum
    dan dasar perlindungan data universiti; dapatkan kebenaran bertulis jika perlu.
 
-## 8. Had semasa & langkah seterusnya
+## 9. Had semasa & langkah seterusnya
 
 | Perkara | Status |
 |---|---|

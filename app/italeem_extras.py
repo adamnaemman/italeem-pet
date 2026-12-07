@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from app import italeem_client as ic
+from app import italeem_overrides as ov
 from app.italeem_errors import ItaleemError
 
 TZ = timezone(timedelta(hours=8))  # MYT
@@ -234,9 +235,29 @@ def deadlines(days: int = 30, include_past: bool = False, refresh: bool = False,
         deduped.append(r)
     rows = deduped
 
-    rows.sort(key=lambda r: r["sort"])
+    # M5a: guna due peribadi jika ada (kekal due kursus dalam medan berasingan)
+    for r in rows:
+        o = ov.get(r.get("course", ""), r.get("name", ""))
+        r["course_due"] = iso(r["sort"])
+        if o:
+            try:
+                my_ts = int(datetime.fromisoformat(o["my_due"]).timestamp())
+            except ValueError:
+                my_ts = r["sort"]
+            r["my_due"] = o["my_due"]
+            r["override_note"] = o.get("note", "")
+            r["effective_ts"] = my_ts
+        else:
+            r["my_due"] = None
+            r["override_note"] = ""
+            r["effective_ts"] = r["sort"]
+        r["effective_days_left"] = days_left(r["effective_ts"])
+        r["date"] = iso(r["effective_ts"])
+
+    rows.sort(key=lambda r: r["effective_ts"])
     for r in rows:
         r.pop("sort", None)
+        r["days_left"] = r.get("effective_days_left")
 
     return {
         "window_days": days,
