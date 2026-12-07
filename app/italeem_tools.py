@@ -118,14 +118,14 @@ TOOL_SPECS: list[dict] = [
     },
     {
         "name": "italeem_announcements",
-        "status": "planned",
+        "status": "ready",
         "description": ("Pengumuman pensyarah dari forum Announcements (termasuk ulasan baharu "
                         "pada diskusi lama). Ini tempat 'kelas dibatalkan' diumumkan."),
         "parameters": {
             "type": "object",
             "properties": {
                 "course_code": {"type": "string"},
-                "since": {"type": "string", "description": "ISO date; lalai 14 hari"},
+                "since_days": {"type": "integer", "default": 14, "minimum": 1, "maximum": 365},
                 "refresh": _REFRESH,
             },
             "additionalProperties": False,
@@ -133,7 +133,7 @@ TOOL_SPECS: list[dict] = [
     },
     {
         "name": "italeem_files",
-        "status": "planned",
+        "status": "ready",
         "description": ("Senarai fail sebenar dalam resource/folder kursus: nama, saiz, tarikh, "
                         "pautan muat turun. Jawab 'apa dalam folder itu'."),
         "parameters": {
@@ -141,8 +141,9 @@ TOOL_SPECS: list[dict] = [
             "properties": {
                 "course_code": {"type": "string"},
                 "section": {"type": "string"},
-                "since": {"type": "string"},
-                "kind": {"type": "string", "enum": ["resource", "folder", "url"], },
+                "since_days": {"type": "integer", "minimum": 1, "maximum": 365},
+                "kind": {"type": "string", "enum": ["resource", "folder", "url"]},
+                "limit": {"type": "integer", "default": 200, "minimum": 1, "maximum": 500},
                 "refresh": _REFRESH,
             },
             "additionalProperties": False,

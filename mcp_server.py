@@ -65,6 +65,19 @@ def call_tool(name: str, args: dict) -> dict:
                             include_submitted=bool(args.get("include_submitted")),
                             refresh=bool(args.get("refresh")))
 
+    if name == "italeem_announcements":
+        return ix.announcements(course_code=args.get("course_code"),
+                                since_days=int(args.get("since_days", 14)),
+                                refresh=bool(args.get("refresh")))
+
+    if name == "italeem_files":
+        return ix.files(course_code=args.get("course_code"),
+                        section=args.get("section"),
+                        since_days=args.get("since_days"),
+                        kind=args.get("kind"),
+                        limit=int(args.get("limit", 200)),
+                        refresh=bool(args.get("refresh")))
+
     if name == "italeem_auth":
         state = ia.check(refresh=bool(args.get("refresh")))
         return state.as_dict()

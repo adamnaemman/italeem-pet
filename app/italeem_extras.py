@@ -244,3 +244,129 @@ def deadlines(days: int = 30, include_past: bool = False, refresh: bool = False,
         "next": rows[0] if rows else None,
         "deadlines": rows,
     }
+
+# ------------------------------------------------------------------ announcements
+def _forum_course_map() -> dict[int, str]:
+    return {c["id"]: c.get("shortname", "") for c in ic.courses()}
+
+
+def announcements(course_code: str | None = None, since_days: int = 14,
+                  refresh: bool = False) -> dict:
+    courses = ic.courses()
+    ids = [c["id"] for c in courses]
+    course_names = {c["id"]: c.get("shortname", "") for c in courses}
+
+    forums = ic.ws("mod_forum_get_forums_by_courses",
+                   **{f"courseids[{i}]": v for i, v in enumerate(ids)}, _refresh=refresh)
+
+    targets = [
+        f for f in forums
+        if (f.get("type") == "news" or "announce" in (f.get("name") or "").lower())
+        and _match_course(course_names.get(f.get("course"), ""), course_code)
+    ]
+
+    cutoff = time.time() - since_days * 86400
+    rows: list[dict] = []
+    warnings: list[str] = []
+
+    for f in targets:
+        if int(f.get("numdiscussions") or 0) == 0:
+            continue
+        try:
+            data = ic.ws("mod_forum_get_forum_discussions", forumid=f["id"],
+                         page=-1, perpage=50, _refresh=refresh)
+        except ItaleemError as exc:
+            warnings.append(f"{f.get('name')} (course {f.get('course')}): {exc}")
+            continue
+        for d in data.get("discussions", []):
+            ts = int(d.get("timemodified") or d.get("created") or 0)
+            if ts < cutoff:
+                continue
+            rows.append({
+                "course": course_names.get(f.get("course"), ""),
+                "forum": f.get("name"),
+                "discussion": d.get("name"),
+                "author": d.get("userfullname"),
+                "posted": iso(d.get("created")),
+                "modified": iso(d.get("timemodified")),
+                "unread": int(d.get("numunread") or 0),
+                "pinned": bool(d.get("pinned")),
+                "state": f"forum:{d.get('discussion')}:{ts}",
+                "url": f"{ic.BASE}/mod/forum/discuss.php?d={d.get('discussion')}",
+            })
+
+    rows.sort(key=lambda r: r["modified"] or "", reverse=True)
+    return {
+        "window_days": since_days,
+        "forums_scanned": len(targets),
+        "forums_with_posts": sum(1 for f in targets if int(f.get("numdiscussions") or 0) > 0),
+        "count": len(rows),
+        "announcements": rows,
+        "warnings": warnings,
+    }
+
+
+# ------------------------------------------------------------------ files
+def files(course_code: str | None = None, section: str | None = None,
+          since_days: int | None = None, kind: str | None = None,
+          limit: int = 200, refresh: bool = False) -> dict:
+    courses = [c for c in ic.courses() if _match_course(c.get("shortname", ""), course_code)]
+    cutoff = (time.time() - since_days * 86400) if since_days else 0
+    rows: list[dict] = []
+    warnings: list[str] = []
+
+    for c in courses:
+        try:
+            sections = ic.ws("core_course_get_contents", courseid=c["id"], _refresh=refresh)
+        except ItaleemError as exc:
+            warnings.append(f"{c.get('shortname')}: {exc}")
+            continue
+        for sec in sections:
+            sec_name = sec.get("name") or ""
+            if section and section.lower() not in sec_name.lower():
+                continue
+            for m in sec.get("modules", []):
+                mod = m.get("modname")
+                if kind and mod != kind:
+                    continue
+                if mod not in ("resource", "folder", "url"):
+                    continue
+                contents = m.get("contents") or []
+                if not contents and m.get("url"):
+                    rows.append({
+                        "course": c.get("shortname"),
+                        "section": sec_name,
+                        "module": mod,
+                        "name": m.get("name"),
+                        "file": None,
+                        "size": 0,
+                        "modified": None,
+                        "url": m.get("url"),
+                        "downloadable": False,
+                    })
+                for ct in contents:
+                    ts = int(ct.get("timemodified") or 0)
+                    if ts < cutoff:
+                        continue
+                    rows.append({
+                        "course": c.get("shortname"),
+                        "section": sec_name,
+                        "module": mod,
+                        "name": m.get("name"),
+                        "file": ct.get("filename"),
+                        "size": int(ct.get("filesize") or 0),
+                        "modified": iso(ts),
+                        "url": (ct.get("fileurl") or "").split("?")[0] or None,
+                        "downloadable": ct.get("type") == "file",
+                    })
+
+    rows.sort(key=lambda r: r["modified"] or "", reverse=True)
+    total = len(rows)
+    rows = rows[:limit]
+    return {
+        "count": total,
+        "returned": len(rows),
+        "courses": len(courses),
+        "files": rows,
+        "warnings": warnings,
+    }
